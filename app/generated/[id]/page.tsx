@@ -1,21 +1,19 @@
-import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
-import type { Business } from '@/lib/types'
 import { GeneratedWebsiteClient } from '@/components/generated-website-client'
-import { getDraft } from '@/app/api/websites/route'
+import { getDraft } from '@/lib/generated-websites'
 
-export const metadata: Metadata = {
-  title: 'Business website | Sthala',
-  description: 'A professional business website created from verified local listing details.',
-  robots: { index: false, follow: false },
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
+  const { id } = await params
+  const draft = await getDraft(id)
+  return {
+    title: draft ? `${draft.business.name} | Sthala` : 'Business website | Sthala',
+    description: draft?.business.address ? `${draft.business.name} in ${draft.business.address}.` : 'A website generated from verified local business details.',
+    openGraph: { title: draft?.business.name || 'Business website', description: draft?.business.address || 'Discover a local business.' },
+  }
 }
 
-type UploadedImage = { name: string; dataUrl: string }
-type AIDesign = { headline: string; subheadline: string; story: string; sectionOrder: string[]; ctaLabel: string; formType: 'reservation' | 'stay' | 'table' | 'enquiry'; designNotes: string[] }
-
-export default async function GeneratedWebsite({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ view?: string }> }) {
+export default async function GeneratedWebsite({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
-  const { view } = await searchParams
   const draft = await getDraft(id)
-  return <GeneratedWebsiteClient id={id} initialDraft={draft} showSourceDownload={view === '1'} />
+  return <GeneratedWebsiteClient id={id} initialDraft={draft} />
 }
